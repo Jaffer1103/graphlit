@@ -1,102 +1,93 @@
-# Attack Path Simulator (Graph-Based Cybersecurity Project)
+# Attack Path Simulator
 
-This project is a **graph-based cyber attack path simulator** designed for learning and demonstration. It models an IT network in a **graph database (Neo4j)** and allows you to:
+Hey, I built this graph-based cyber attack path simulator to help with learning and demoing cybersecurity concepts. It's basically a way to model an IT network using a graph database (Neo4j) and figure out how attackers might move through your systems.
 
-- Define **assets** (laptops, servers, databases, domain controllers, etc.)
-- Connect assets to form a **network topology**
-- Attach **vulnerabilities** to assets
-- Choose **entry points** (compromised assets) and **targets** (crown jewels)
-- Compute possible **attack paths** through the network
-- Rank **critical assets and vulnerabilities** that appear most often on attack paths
-- Run **what-if patch simulations** to see how patching vulnerabilities affects overall risk
+What it does:
+- Let you define assets like laptops, servers, databases, domain controllers, etc.
+- Connect them up to show how your network is laid out
+- Add vulnerabilities to those assets
+- Pick starting points (like compromised machines) and targets (the important stuff)
+- Calculate possible attack paths through the network
+- Figure out which assets and vulns show up most in attack paths
+- Run simulations to see what happens if you patch stuff
 
-The stack is:
-
-- **Backend**: Node.js + Express + Neo4j driver
-- **Database**: Neo4j (graph database)
-- **Frontend**: React + Vite + React Flow (for interactive graph editing)
-
----
-
-## 1. Prerequisites
-
-- Node.js (LTS version)
-- Neo4j Community Edition (running locally)
+Tech stack I used:
+- Backend: Node.js with Express and the Neo4j driver
+- Database: Neo4j graph database
+- Frontend: React with Vite and React Flow for the interactive graph stuff
 
 ---
 
-## 2. Getting Started
+## Prerequisites
 
-### 2.1 Configure Neo4j
+You'll need:
+- Node.js (LTS version should be fine)
+- Neo4j Community Edition running locally
 
-1. Install and run Neo4j locally.
-2. Create a database and note:
-   - URI: e.g. `bolt://localhost:7687`
-   - Username: e.g. `neo4j`
-   - Password: your chosen password
-3. In `backend/`, create a `.env` file:
+---
 
-```bash
+## Getting Started
+
+### Set up Neo4j
+
+1. Get Neo4j installed and running locally.
+2. Set up a database and remember:
+   - The URI, like `bolt://localhost:7687`
+   - Username, probably `neo4j`
+   - Password you set
+3. In the `backend/` folder, make a `.env` file:
+
+```
 NEO4J_URI=bolt://localhost:7687
 NEO4J_USER=neo4j
 NEO4J_PASSWORD=your_password_here
 PORT=4000
 ```
 
----
+### Install and seed the backend
 
-### 2.2 Install and seed the backend
-
-```bash
+```
 cd backend
 npm install
 
-# Seed demo data into Neo4j (overwrites existing data in this DB)
+# This loads some demo data into Neo4j (will overwrite anything already there)
 node seed.js
 
-# Start API server
+# Start the API server
 npm start
 ```
 
-The backend runs at `http://localhost:4000`.
+Backend should be running at `http://localhost:4000`.
 
----
+### Install and run the frontend
 
-### 2.3 Install and run the frontend
-
-```bash
+```
 cd ../frontend
 npm install
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173`.
+Frontend will be at `http://localhost:5173`.
 
 ---
 
-## 3. How to Use the App
+## How to Use
 
-### 3.1 Network graph editor
+### The network graph editor
 
-In the left panel:
+On the left side:
+- Use the "Add Asset" form to create stuff:
+  - `name` like "Web Server" or "Customer DB"
+  - `type` like SERVER, WORKSTATION, DB, etc.
+  - `criticality` from 1 to 5
+  - `zone` like INTERNET, DMZ, INTERNAL
+- The graph shows assets as nodes and connections as edges.
+- To connect things, just drag from one node to another in the graph. This makes a `CONNECTED_TO` relationship in Neo4j.
 
-- Use **“Add Asset”** form to create assets:
-  - `name` (e.g. "Web Server", "Customer DB")
-  - `type` (SERVER, WORKSTATION, DB, etc.)
-  - `criticality` (1–5)
-  - `zone` (INTERNET, DMZ, INTERNAL)
-- A graph view will show assets as **nodes** and network links as **edges**.
-- Create **connections** by dragging from one node to another in the graph:
-  - This creates a `CONNECTED_TO` relationship in Neo4j.
-
-You can also run `node seed.js` as above to load a **demo corporate network**:
-
+Or, you can run `node seed.js` to load a demo corporate network:
 - Internet → Web Server → App Server → Customer DB
-- Employee Laptop and Domain Controller paths
-- Sample vulnerabilities:
-  - `Susceptible to phishing` on laptop
-  - `Web server RCE` on web/app server
-  - `Weak admin credentials` on domain controller
+- Paths through Employee Laptop and Domain Controller
+- Some sample vulnerabilities like phishing on the laptop, RCE on servers, weak creds on the DC
 
 ---
 
