@@ -12,6 +12,7 @@ function ScenarioPanel() {
   const [criticalAssets, setCriticalAssets] = useState([]);
   const [criticalVulns, setCriticalVulns] = useState([]);
   const [vulns, setVulns] = useState([]);
+  const [pathVulns, setPathVulns] = useState([]);
   const [patchVulnIds, setPatchVulnIds] = useState([]);
   const [whatIfResult, setWhatIfResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -57,9 +58,16 @@ function ScenarioPanel() {
       console.log("pathsRes", pathsRes.data);
       console.log("criticalRes", criticalRes.data);
 
-      setPaths(pathsRes.data.paths || []);
+      const newPaths = pathsRes.data.paths || [];
+      const newCriticalVulns = criticalRes.data.vulns || [];
+
+      setPaths(newPaths);
       setCriticalAssets(criticalRes.data.assets || []);
-      setCriticalVulns(criticalRes.data.vulns || []);
+      setCriticalVulns(newCriticalVulns);
+
+      const pathVulnIds = newCriticalVulns.map((v) => v.vulnId);
+      const filtered = vulns.filter((v) => pathVulnIds.includes(v.id));
+      setPathVulns(filtered);
       setWhatIfResult(null);
     } catch (err) {
       console.error("Simulation failed", err);
@@ -188,7 +196,7 @@ function ScenarioPanel() {
           Select vulnerabilities to patch and compare total risk.
         </p>
         <div className="list">
-          {vulns.map((v) => (
+          {(pathVulns.length ? pathVulns : vulns).map((v) => (
             <label key={v.id} className="list-item">
               <input
                 type="checkbox"
@@ -224,4 +232,3 @@ function ScenarioPanel() {
 }
 
 export default ScenarioPanel;
-

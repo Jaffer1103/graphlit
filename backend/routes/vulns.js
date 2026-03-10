@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { driver } = require("../neo4j");
+const { runNvdSync } = require("../nvdSync");
 
 async function runQuery(cypher, params = {}) {
   const session = driver.session();
@@ -10,6 +11,13 @@ async function runQuery(cypher, params = {}) {
   } finally {
     await session.close();
   }
+}
+
+function toNumberMaybe(value) {
+  if (value && typeof value.toNumber === "function") {
+    return value.toNumber();
+  }
+  return typeof value === "number" ? value : value ?? 0;
 }
 
 // GET /api/vulns - list vulnerabilities
@@ -24,7 +32,17 @@ router.get("/", async (req, res) => {
 
     const vulns = result.records.map((record) => {
       const node = record.get("v");
-      return { id: node.properties.id, ...node.properties };
+      const props = node.properties;
+      return {
+        id: props.id,
+        name: props.name,
+        description: props.description,
+        cveId: props.cveId,
+        source: props.source,
+        severity: toNumberMaybe(props.severity),
+        exploitability: toNumberMaybe(props.exploitability),
+        cvssScore: toNumberMaybe(props.cvssScore),
+      };
     });
 
     res.json(vulns);
@@ -66,6 +84,17 @@ router.post("/", async (req, res) => {
   }
 });
 
+// POST /api/vulns/sync-nvd - trigger an on-demand NVD sync
+router.post("/sync-nvd", async (req, res) => {
+  try {
+    await runNvdSync();
+    res.status(202).json({ status: "NVD sync started and completed" });
+  } catch (err) {
+    console.error("Error running NVD sync on-demand", err);
+    res.status(500).json({ error: "Failed to run NVD sync" });
+  }
+});
+
 // POST /api/assets/:assetId/vulns - attach a vulnerability to an asset
 router.post("/attach/:assetId", async (req, res) => {
   const { assetId } = req.params;
@@ -101,4 +130,3 @@ router.post("/attach/:assetId", async (req, res) => {
 });
 
 module.exports = router;
-

@@ -65,30 +65,6 @@ async function seed() {
 
   await run(
     `
-    // Vulnerabilities
-    CREATE (phish:Vulnerability {
-      id: "vuln_phishing",
-      name: "Susceptible to phishing",
-      severity: 6,
-      exploitability: 8
-    })
-    CREATE (webRce:Vulnerability {
-      id: "vuln_web_rce",
-      name: "Web server RCE",
-      severity: 8,
-      exploitability: 7
-    })
-    CREATE (weakCreds:Vulnerability {
-      id: "vuln_weak_creds",
-      name: "Weak admin credentials",
-      severity: 9,
-      exploitability: 6
-    });
-    `
-  );
-
-  await run(
-    `
     // Connections
     MATCH (internet:Asset {id: "asset_internet"}),
           (web:Asset {id: "asset_web_server"}),
@@ -107,18 +83,27 @@ async function seed() {
 
   await run(
     `
-    // Attach vulnerabilities
+    // Attach vulnerabilities (if they exist, e.g. from NVD sync)
     MATCH (laptop:Asset {id: "asset_laptop_1"}),
           (web:Asset {id: "asset_web_server"}),
           (app:Asset {id: "asset_app_server"}),
-          (dc:Asset {id: "asset_dc"}),
-          (phish:Vulnerability {id: "vuln_phishing"}),
-          (webRce:Vulnerability {id: "vuln_web_rce"}),
-          (weakCreds:Vulnerability {id: "vuln_weak_creds"})
-    CREATE (laptop)-[:HAS_VULNERABILITY]->(phish)
-    CREATE (web)-[:HAS_VULNERABILITY]->(webRce)
-    CREATE (dc)-[:HAS_VULNERABILITY]->(weakCreds)
-    CREATE (app)-[:HAS_VULNERABILITY]->(webRce);
+          (dc:Asset {id: "asset_dc"})
+    OPTIONAL MATCH (phish:Vulnerability {id: "cve_phishing"})
+    OPTIONAL MATCH (webRce:Vulnerability {id: "cve_web_rce"})
+    OPTIONAL MATCH (weakCreds:Vulnerability {id: "cve_weak_creds"})
+    WITH laptop, web, app, dc, phish, webRce, weakCreds
+    FOREACH (_ IN CASE WHEN phish IS NULL THEN [] ELSE [1] END |
+      MERGE (laptop)-[:HAS_VULNERABILITY]->(phish)
+    )
+    FOREACH (_ IN CASE WHEN webRce IS NULL THEN [] ELSE [1] END |
+      MERGE (web)-[:HAS_VULNERABILITY]->(webRce)
+    )
+    FOREACH (_ IN CASE WHEN weakCreds IS NULL THEN [] ELSE [1] END |
+      MERGE (dc)-[:HAS_VULNERABILITY]->(weakCreds)
+    )
+    FOREACH (_ IN CASE WHEN webRce IS NULL THEN [] ELSE [1] END |
+      MERGE (app)-[:HAS_VULNERABILITY]->(webRce)
+    );
     `
   );
 
